@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Art Gallery — SketchBoard</title>
+
+<!-- Optional Google Font -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg: #071022;
+    --panel: #0b1224;
+    --muted: #9aa4b2;
+    --accent: #4da6ff;
+    --card: #07122a;
+    --text: #e6eef6;
+    --glass: rgba(255,255,255,0.03);
+    --radius: 14px;
+    --shadow: 0 10px 30px rgba(2,6,23,0.55);
+  }
+  .theme-light{
+    --bg: #fff7f7;
+    --panel: #fff;
+    --muted: #6b2a2a;
+    --accent: #ff4d4d;
+    --card: #fff;
+    --text: #241616;
+    --glass: rgba(0,0,0,0.04);
+    --shadow: 0 10px 30px rgba(20,12,12,0.06);
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+    background: radial-gradient(1200px 600px at 10% 10%, rgba(77,166,255,0.06), transparent),
+                linear-gradient(180deg,var(--bg), #021026 140%);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    transition: background .25s ease, color .25s ease;
+  }
+
+  .container{max-width:1200px; margin:0 auto; padding:18px;}
+
+  /* ---------- Header ---------- */
+  header.app-header{
+    position:sticky; top:12px; z-index:80;
+    padding:14px 18px; margin: 6px 18px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.00));
+    border-radius: 16px;
+    box-shadow: 0 6px 18px rgba(2,6,23,0.3);
+    display:flex; align-items:center; justify-content:space-between;
+    backdrop-filter: blur(6px);
+    transition: all .22s ease;
+  }
+
+  .brand{
+    display:flex; align-items:center; gap:14px;
+  }
+  .logo{
+    width:52px; height:52px; border-radius:12px;
+    display:inline-grid; place-items:center; font-weight:800; color:var(--card);
+    background: linear-gradient(135deg,var(--accent), rgba(255,255,255,0.08));
+    box-shadow: var(--shadow);
+    font-size:18px;
+  }
+  .brand-text{ line-height:1 }
+  .brand .title{ font-weight:800; font-size:18px }
+  .brand .tag{ font-size:12px; color:var(--muted) }
+
+  nav.topnav{ display:flex; gap:10px; margin-left:8px; align-items:center; }
+  nav.topnav a{ font-weight:600; color:var(--muted); padding:6px 10px; border-radius:10px; text-decoration:none; transition:all .15s;}
+  nav.topnav a:hover{ background:transparent; color:var(--accent); transform:translateY(-2px) }
+
+  .header-actions{ display:flex; gap:10px; align-items:center }
+  .search{ padding:10px 12px; border-radius:999px; border:1px solid rgba(255,255,255,0.04); min-width:220px; background:transparent; color:inherit }
+  .btn{
+    background:var(--accent); color:var(--card); border:none; padding:9px 12px; border-radius:10px; cursor:pointer; font-weight:700;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+  }
+  .btn.ghost{ background:transparent; color:var(--muted); border:1px solid rgba(255,255,255,0.04); box-shadow:none; font-weight:700 }
+
+  @media (max-width:760px){
+    .search{ display:none }
+    nav.topnav{ display:none }
+    .brand .title{ font-size:16px }
+  }
+
+  /* ---------- Uploader panel ---------- */
+  main{ padding:22px 18px 90px; }
+  .uploader{
+    padding:14px; border-radius:12px; background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+    border:1px dashed rgba(255,255,255,0.04); display:flex; gap:12px; align-items:center; margin-bottom:18px;
+  }
+  .dropzone{ flex:1; padding:14px; border-radius:10px; min-height:64px; display:flex; align-items:center; justify-content:center; color:var(--muted); font-weight:600 }
+
+  /* ---------- Masonry gallery ---------- */
+  .masonry{ column-count:4; column-gap:16px; }
+  @media (max-width:1100px){ .masonry{column-count:3} }
+  @media (max-width:760px){ .masonry{column-count:2} }
+  @media (max-width:420px){ .masonry{column-count:1} }
+
+  .card{
+    display:inline-block; width:100%; margin:0 0 18px; border-radius:14px; overflow:hidden;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.03);
+    transition: transform .22s cubic-bezier(.2,.9,.3,1), box-shadow .22s;
+  }
+  .card:hover{ transform: translateY(-8px) scale(1.01); box-shadow: 0 18px 40px rgba(2,6,23,0.45); }
+  .card img{ width:100%; display:block; height:auto; vertical-align:middle; filter: saturate(1); transition: transform .5s; }
+
+  .meta{ padding:12px; display:flex; gap:10px; align-items:flex-start; justify-content:space-between }
+  .meta .left{ flex:1 }
+  .title{ font-weight:700; font-size:15px; color:var(--text) }
+  .sub{ font-size:12px; color:var(--muted); margin-top:6px }
+  .actions{ display:flex; gap:8px; align-items:center }
+
+  .icon-btn{
+    background:transparent; border:1px solid rgba(255,255,255,0.035); padding:8px; border-radius:10px; cursor:pointer; color:var(--muted); font-weight:700;
+    transition: all .15s;
+  }
+  .icon-btn:hover{ transform: translateY(-3px); color:var(--accent); border-color: rgba(255,255,255,0.06) }
+
+  /* ---------- Lightbox ---------- */
+  .lightbox{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:linear-gradient(rgba(2,6,23,0.7), rgba(2,6,23,0.85)); z-index:1000; padding:20px; }
+  .lightbox.show{ display:flex }
+  .lb-inner{ width:min(1100px,95%); background:var(--panel); border-radius:12px; overflow:hidden; box-shadow: 0 30px 70px rgba(2,6,23,0.6) }
+  .lb-inner img{ width:100%; display:block; max-height:75vh; object-fit:contain; background:linear-gradient(180deg, rgba(0,0,0,0.06), transparent) }
+  .lb-foot{ padding:12px 14px; display:flex; gap:10px; align-items:center; justify-content:space-between }
+  .lb-foot input{ padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.04); background:transparent; color:inherit; min-width:260px }
+
+  /* Floating owner controls */
+  .owner-fab{
+    position:fixed; right:20px; bottom:20px; z-index:120; display:flex; gap:10px; align-items:center;
+  }
+  .fab{ width:56px; height:56px; border-radius:999px; display:inline-grid; place-items:center; font-weight:800; cursor:pointer; box-shadow: 0 10px 30px rgba(2,6,23,0.45) }
+
+  footer{ position:fixed; bottom:12px; left:50%; transform:translateX(-50%); background:var(--glass); padding:8px 14px; border-radius:999px; border:1px solid rgba(255,255,255,0.03); color:var(--muted); font-size:13px }
+
+  .hidden{ display:none !important; }
+
+  /* small touches */
+  .muted{ color:var(--muted) }
+</style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="app-header container" role="banner">
+    <div style="display:flex;align-items:center;gap:14px">
+      <div class="brand" aria-hidden="false">
+        <div class="logo">AG</div>
+        <div class="brand-text">
+          <div class="title">Art Gallery</div>
+          <div class="tag muted">SketchBoard • Anime Art</div>
+        </div>
+      </div>
+
+      <nav class="topnav" aria-label="main navigation">
+        <a href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">Home</a>
+        <a href="#" onclick="alert('A simple client-side gallery — upload, preview, download.');return false;">About</a>
+      </nav>
+    </div>
+
+    <div class="header-actions">
+      <input id="search" class="search" placeholder="Search captions..." aria-label="Search captions" />
+      <button id="themeBtn" class="btn ghost" title="Toggle theme">Toggle Theme</button>
+      <button id="ownerBtn" class="btn ghost">Owner Login</button>
+      <label id="uploadLabel" for="fileInput" class="btn hidden" style="cursor:pointer">Upload</label>
+      <input id="fileInput" type="file" accept="image/*" multiple style="display:none" />
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="container">
+    <div id="uploader" class="uploader hidden" aria-hidden="true">
+      <div id="dropzone" class="dropzone">Drag & drop images here or click Upload (Owner only)</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button id="clearAll" class="btn ghost">Clear All</button>
+        <button id="exportBtn" class="btn ghost">Export JSON</button>
+      </div>
+    </div>
+
+    <section id="masonry" class="masonry" aria-live="polite"></section>
+  </main>
+
+  <!-- Lightbox -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-hidden="true">
+    <div class="lb-inner">
+      <img id="lbImage" src="" alt="Preview" />
+      <div class="lb-foot">
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="lbCaption" placeholder="Add caption..." />
+          <span id="lbFilename" class="muted" style="font-size:13px"></span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <a id="lbDownload" class="btn" download>Download</a>
+          <button id="lbCopy" class="btn ghost">Copy</button>
+          <button id="lbClose" class="btn ghost">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating owner controls -->
+  <div class="owner-fab">
+    <div id="fabUpload" class="fab btn hidden" title="Upload (Owner)"><label for="fileInput" style="cursor:pointer;color:inherit">＋</label></div>
+    <div id="fabOwner" class="fab btn ghost" title="Owner Login">O</div>
+  </div>
+
+  <footer id="status">0 items • Stored in this browser (localStorage). Owner: OFF</footer>
+
+<script>
+/* ---------- Config ---------- */
+const OWNER_PASS = "artist123"; // <-- change to your desired owner password
+const STORAGE_KEY = 'sketchboard.items.v4';
+const THEME_KEY = 'sketchboard.theme.v1';
+const OWNER_KEY = 'sketchboard.owner.v1';
+const CHUNK = 12;
+
+/* ---------- DOM ---------- */
+const ownerBtn = document.getElementById('ownerBtn');
+const fabOwner = document.getElementById('fabOwner');
+const uploadLabel = document.getElementById('uploadLabel');
+const fabUpload = document.getElementById('fabUpload');
+const fileInput = document.getElementById('fileInput');
+const dropzone = document.getElementById('dropzone');
+const uploader = document.getElementById('uploader');
+const masonry = document.getElementById('masonry');
+const searchInput = document.getElementById('search');
+const clearAllBtn = document.getElementById('clearAll');
+const exportBtn = document.getElementById('exportBtn');
+const status = document.getElementById('status');
+
+const lightbox = document.getElementById('lightbox');
+const lbImage = document.getElementById('lbImage');
+const lbCaption = document.getElementById('lbCaption');
+const lbDownload = document.getElementById('lbDownload');
+const lbCopy = document.getElementById('lbCopy');
+const lbClose = document.getElementById('lbClose');
+const lbFilename = document.getElementById('lbFilename');
+
+const themeBtn = document.getElementById('themeBtn');
+
+/* ---------- Theme ---------- */
+function applyTheme(theme){
+  document.documentElement.classList.remove('theme-light');
+  if(theme === 'light') document.documentElement.classList.add('theme-light');
+  localStorage.setItem(THEME_KEY, theme);
+}
+function toggleTheme(){ const cur = localStorage.getItem(THEME_KEY) || 'dark'; applyTheme(cur === 'dark' ? 'light' : 'dark'); }
+themeBtn.addEventListener('click', toggleTheme);
+(function(){ const saved = localStorage.getItem(THEME_KEY) || 'dark'; applyTheme(saved); })();
+
+/* ---------- Owner ---------- */
+function isOwnerSession(){ return sessionStorage.getItem(OWNER_KEY) === 'true'; }
+function setOwnerSession(v){ if(v) sessionStorage.setItem(OWNER_KEY,'true'); else sessionStorage.removeItem(OWNER_KEY); updateOwnerUI(); }
+function requestOwnerLogin(){
+  const p = prompt('Enter owner password (or type IMPORT to paste JSON):');
+  if(p === null) return;
+  if(p === 'IMPORT'){ if(!confirm('Proceed to import JSON?')) return; tryImportFromPrompt(); return; }
+  if(p === OWNER_PASS){ setOwnerSession(true); alert('Owner mode enabled.'); } else { alert('Wrong password.'); }
+}
+ownerBtn.addEventListener('click', () => { if(isOwnerSession()){ if(confirm('Logout owner mode?')) setOwnerSession(false); } else requestOwnerLogin(); });
+fabOwner.addEventListener('click', () => { ownerBtn.click(); });
+
+function updateOwnerUI(){
+  const owner = isOwnerSession();
+  uploader.classList.toggle('hidden', !owner);
+  uploadLabel.classList.toggle('hidden', !owner);
+  fabUpload.classList.toggle('hidden', !owner);
+  fabOwner.textContent = owner ? 'ON' : 'O';
+  ownerBtn.textContent = owner ? 'Owner: ON (click to logout)' : 'Owner Login';
+  updateStatus();
+}
+
+/* ---------- Storage ---------- */
+let allItems = [];
+let renderedCount = 0;
+let currentItem = null;
+
+function loadItems(){ try{ const raw = localStorage.getItem(STORAGE_KEY); allItems = raw ? JSON.parse(raw) : []; allItems.sort((a,b)=> b.ts - a.ts); } catch(e){ console.error(e); allItems = []; } }
+function saveItems(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(allItems)); updateStatus(); }
+
+/* ---------- Helpers ---------- */
+function idGen(){ return Math.random().toString(36).slice(2,10) }
+function escapeHtml(s){ if(!s) return ''; return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'); }
+function updateStatus(){ status.textContent = `${allItems.length} items • Stored in this browser (localStorage). Owner: ${isOwnerSession()? 'ON' : 'OFF'}`; }
+
+/* ---------- Render ---------- */
+function renderNextChunk(){
+  const q = searchInput.value.trim().toLowerCase();
+  const filtered = q ? allItems.filter(it => (it.caption||'').toLowerCase().includes(q)) : allItems;
+  const toRender = filtered.slice(renderedCount, renderedCount + CHUNK);
+  if(toRender.length === 0) return;
+  const frag = document.createDocumentFragment();
+  toRender.forEach(item => { frag.appendChild(createCard(item)); });
+  masonry.appendChild(frag);
+  renderedCount += toRender.length;
+  updateStatus();
+}
+
+function createCard(item){
+  const wrap = document.createElement('div');
+  wrap.className = 'card';
+  wrap.dataset.id = item.id;
+  wrap.innerHTML = `
+    <img loading="lazy" src="${item.dataUrl}" alt="${escapeHtml(item.caption||item.id)}" />
+    <div class="meta">
+      <div class="left">
+        <div class="title">${escapeHtml(item.caption || 'Untitled')}</div>
+        <div class="sub">${new Date(item.ts).toLocaleString()}</div>
+      </div>
+      <div class="actions">
+        <button class="icon-btn like ${item.liked? 'active' : ''}" title="Like">❤</button>
+        <button class="icon-btn view" title="View">🔍</button>
+        <a class="icon-btn" download="${item.id}.png" href="${item.dataUrl}" title="Download">⬇</a>
+      </div>
+    </div>
+  `;
+  wrap.querySelector('.view').addEventListener('click', ()=> openLightbox(item));
+  wrap.querySelector('.like').addEventListener('click', (e)=> { e.currentTarget.classList.toggle('active'); item.liked = !item.liked; saveItems(); });
+  return wrap;
+}
+
+/* ---------- Lightbox ---------- */
+function openLightbox(item){
+  currentItem = item;
+  lbImage.src = item.dataUrl;
+  lbCaption.value = item.caption || '';
+  lbDownload.href = item.dataUrl;
+  lbDownload.download = (item.id || 'sketch') + '.png';
+  lbFilename.textContent = item.id;
+  lightbox.classList.add('show'); lightbox.setAttribute('aria-hidden','false');
+}
+function closeLightbox(){
+  if(!currentItem) return;
+  if(isOwnerSession()){ currentItem.caption = lbCaption.value.trim(); saveItems(); masonry.querySelectorAll('.card').forEach(card => { if(card.dataset.id === currentItem.id){ const title = card.querySelector('.title'); if(title) title.textContent = currentItem.caption || 'Untitled'; } }); }
+  currentItem = null;
+  lightbox.classList.remove('show'); lightbox.setAttribute('aria-hidden','true');
+}
+document.getElementById('lbClose').addEventListener('click', closeLightbox);
+lightbox.addEventListener('click', (e)=> { if(e.target === lightbox) closeLightbox(); });
+
+async function copyImageToClipboard(dataUrl){
+  try{ const res = await fetch(dataUrl); const blob = await res.blob(); await navigator.clipboard.write([ new ClipboardItem({ [blob.type]: blob }) ]); alert('Image copied to clipboard.'); } catch(e){ alert('Copy failed: ' + e.message); }
+}
+lbCopy.addEventListener('click', ()=> { if(currentItem) copyImageToClipboard(currentItem.dataUrl); });
+
+/* ---------- File handling ---------- */
+function handleFiles(files){
+  if(!isOwnerSession()){ alert('Only the owner can upload.'); return; }
+  const imgs = Array.from(files).filter(f => f.type.startsWith('image/'));
+  if(imgs.length === 0) return;
+  let reading = imgs.map(file => new Promise((res, rej)=> {
+    const reader = new FileReader();
+    reader.onload = (e)=> { const dataUrl = e.target.result; const item = { id: idGen(), dataUrl, caption: file.name, liked:false, ts: Date.now() }; allItems.unshift(item); res(); };
+    reader.onerror = rej; reader.readAsDataURL(file);
+  }));
+  Promise.all(reading).then(()=> { saveItems(); masonry.innerHTML=''; renderedCount=0; renderNextChunk(); }).catch(err=>console.error(err));
+}
+
+;['dragenter','dragover'].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.style.border = '2px dashed rgba(126,231,193,0.5)'; }));
+;['dragleave','drop'].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.style.border = ''; }));
+dropzone.addEventListener('drop', (e)=> { if(!isOwnerSession()){ alert('Only the owner can upload via drag & drop.'); return; } if(e.dataTransfer && e.dataTransfer.files) handleFiles(e.dataTransfer.files); });
+fileInput.addEventListener('change', (e)=> { handleFiles(e.target.files); fileInput.value = ''; });
+
+/* ---------- Infinite render ---------- */
+window.addEventListener('scroll', ()=> { if((window.innerHeight + window.scrollY) >= (document.body.offsetHeight - 520)) renderNextChunk(); });
+
+/* ---------- Search ---------- */
+searchInput.addEventListener('input', ()=> { masonry.innerHTML=''; renderedCount=0; renderNextChunk(); });
+
+/* ---------- Clear / Export / Import ---------- */
+clearAllBtn.addEventListener('click', ()=> { if(!isOwnerSession()){ alert('Only the owner can clear items.'); return; } if(!confirm('Clear all saved items from this browser?')) return; allItems=[]; saveItems(); masonry.innerHTML=''; renderedCount=0; updateStatus(); });
+exportBtn.addEventListener('click', ()=> { if(!isOwnerSession()){ alert('Only the owner can export.'); return; } const exportData = allItems.map(it=> ({ id: it.id, dataUrl: it.dataUrl, caption: it.caption, liked: it.liked })); const txt = JSON.stringify(exportData); navigator.clipboard.writeText(txt).then(()=> alert('Export JSON copied to clipboard.')).catch(()=> prompt('Copy this JSON:', txt)); });
+
+function tryImportFromPrompt(){ if(!isOwnerSession()) return; const txt = prompt('Paste exported JSON here (or Cancel). This will add items to your gallery.'); if(!txt) return; try{ const arr = JSON.parse(txt); if(!Array.isArray(arr)) throw new Error('Expected array'); arr.forEach(o=> { if(o.dataUrl && o.id){ const item = { id: idGen(), dataUrl: o.dataUrl, caption: o.caption || '', liked: !!o.liked, ts: Date.now() }; allItems.unshift(item); } }); saveItems(); masonry.innerHTML=''; renderedCount=0; renderNextChunk(); updateStatus(); alert('Imported items (approx).'); } catch(e){ alert('Invalid JSON: ' + e.message); } }
+
+/* ---------- UI shortcuts ---------- */
+document.addEventListener('keydown', (e)=> { if((e.ctrlKey||e.metaKey) && e.key.toLowerCase() === 'e'){ e.preventDefault(); if(isOwnerSession()) exportBtn.click(); else alert('Owner only.'); } });
+
+/* ---------- Init ---------- */
+(function init(){ try{ const saved = localStorage.getItem(THEME_KEY) || 'dark'; applyTheme(saved); } catch(e){} loadItems(); updateOwnerUI(); masonry.innerHTML=''; renderedCount=0; renderNextChunk(); updateStatus(); })();
+function loadItems(){ try{ const raw = localStorage.getItem(STORAGE_KEY); allItems = raw ? JSON.parse(raw) : []; allItems.sort((a,b)=> b.ts - a.ts); } catch(e){ console.error(e); allItems=[]; } }
+function saveItems(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(allItems)); updateStatus(); }
+
+</script>
+</body>
+</html>
